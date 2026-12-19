@@ -129,6 +129,19 @@ matching section — see [CONTRIBUTING.md](CONTRIBUTING.md#changelog).
 
 ## CLI and HTTP API
 
+- **2026-12-19 — Serve rate limiter flags, restricted trustline distribution,
+  and release binary `govulncheck`.** `assay serve` accepts `-scan-rate`,
+  `-scan-burst`, `-exposure-rate` and `-exposure-burst` (plus matching
+  `ASSAY_*` environment variables), keeping `/api/v1/scan` rate limiting off by
+  default and logging `scan_limit` and `exposure_limit` at startup (#724).
+  `internal/horizon` decodes `accounts.authorized_to_maintain_liabilities` and
+  `balances.{authorized,authorized_to_maintain_liabilities,unauthorized}` into
+  `AssetStat`, and reports expose restricted holder counts and balances under
+  `distribution` without altering severity or `evidence_hash` preimages (#766).
+  The release workflow runs `govulncheck -mode=binary` on every built artifact
+  before publishing (#808), and `cmd/assay` adds coverage for `verify-preimage`,
+  `scanAll` and `runScheduledObservation` (#727).
+
 - **2026-12-19 — Scan and registry networks.** `verify` separates
   `-scan-network` from `-registry-network`. Registry commands accept the
   old `ASSAY_NETWORK` for one release with a warning (#746). Scans support

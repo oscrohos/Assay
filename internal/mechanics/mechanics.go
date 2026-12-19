@@ -517,6 +517,35 @@ type SourceOutcome struct {
 	RetrievedAt CanonicalTime `json:"retrieved_at,omitempty"`
 }
 
+// DistributionAccounts summarises Horizon's per-authorization trustline holder
+// counts on the /assets record (#766). Restricted is the sum of holders in
+// partial freeze (authorized_to_maintain_liabilities) and full freeze
+// (unauthorized).
+type DistributionAccounts struct {
+	Authorized                      int `json:"authorized"`
+	AuthorizedToMaintainLiabilities int `json:"authorized_to_maintain_liabilities"`
+	Unauthorized                    int `json:"unauthorized"`
+	Restricted                      int `json:"restricted"`
+}
+
+// DistributionBalances summarises Horizon's per-authorization balance totals on
+// the /assets record (#766), kept as the exact decimal strings Horizon returns.
+type DistributionBalances struct {
+	Authorized                      string `json:"authorized"`
+	AuthorizedToMaintainLiabilities string `json:"authorized_to_maintain_liabilities"`
+	Unauthorized                    string `json:"unauthorized"`
+}
+
+// Distribution reports the asset's trustline holder counts and balances across
+// authorization states from Horizon's /assets record (#766). It is JSON-only
+// report metadata outside the evidence_hash preimage and does not alter
+// severity (whether restricted counts produce a finding is deferred until a
+// severity rule is settled).
+type Distribution struct {
+	Accounts DistributionAccounts `json:"accounts"`
+	Balances DistributionBalances `json:"balances"`
+}
+
 // ReportSchemaVersion is the current value Report.SchemaVersion marshals as
 // (issue #44). Bump it on any breaking change to the report JSON shape; see
 // the compatibility rule on the field.
@@ -713,6 +742,12 @@ type Report struct {
 	// comparing two verdicts can tell whether the scanner changed between
 	// them, which scanner_bound alone cannot say.
 	ScannerVersion string `json:"scanner_version,omitempty"`
+
+	// Distribution summarises Horizon's per-authorization trustline holder
+	// counts and balances (#766), including maintain-liabilities-only and
+	// unauthorized (frozen) trustlines. JSON-only metadata outside the
+	// evidence preimage; absent when Horizon returned no asset stat record.
+	Distribution *Distribution `json:"distribution,omitempty"`
 
 	// Sources summarises each data source consulted during the scan: its URL,
 	// outcome and retrieval time. It is JSON-only and outside the evidence
@@ -961,8 +996,33 @@ func (e *Engine) Run(ctx context.Context, s *Subject) (*Report, error) {
 		return rep.Findings[i].Severity > rep.Findings[j].Severity
 	})
 	sort.Strings(rep.CheckSet)
+	rep.Distribution = distributionFromSubject(s)
 	rep.Sources = sourcesFromSubject(s)
 	return rep, nil
+}
+
+// distributionFromSubject projects Horizon's per-authorization holder counts
+// and balance totals onto the report (#766). Nil when the Subject has no Stat
+// record (for example a synthetic unit-test subject that never populated Stat).
+func distributionFromSubject(s *Subject) *Distribution {
+	if s == nil || s.Stat == nil {
+		return nil
+	}
+	maint := s.Stat.Accounts.AuthorizedToMaintainLiabilities
+	unauth := s.Stat.Accounts.Unauthorized
+	return &Distribution{
+		Accounts: DistributionAccounts{
+			Authorized:                      s.Stat.Accounts.Authorized,
+			AuthorizedToMaintainLiabilities: maint,
+			Unauthorized:                    unauth,
+			Restricted:                      maint + unauth,
+		},
+		Balances: DistributionBalances{
+			Authorized:                      s.Stat.Balances.Authorized,
+			AuthorizedToMaintainLiabilities: s.Stat.Balances.AuthorizedToMaintainLiabilities,
+			Unauthorized:                    s.Stat.Balances.Unauthorized,
+		},
+	}
 }
 
 // sourcesFromSubject derives the per-source outcome summary from a Subject.

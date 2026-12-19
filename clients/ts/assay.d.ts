@@ -642,6 +642,24 @@ export interface components {
              */
             retrieved_at?: string;
         };
+        /** @description Horizon /assets trustline holder counts across authorization states. restricted is authorized_to_maintain_liabilities + unauthorized. */
+        DistributionAccounts: {
+            authorized: number;
+            authorized_to_maintain_liabilities: number;
+            unauthorized: number;
+            restricted: number;
+        };
+        /** @description Horizon /assets balance totals across authorization states, rendered as the exact decimal strings Horizon returns. */
+        DistributionBalances: {
+            authorized: string;
+            authorized_to_maintain_liabilities: string;
+            unauthorized: string;
+        };
+        /** @description Horizon /assets trustline holder counts and balance totals across authorization states (#766). JSON-only report metadata outside the evidence preimage. */
+        Distribution: {
+            accounts: components["schemas"]["DistributionAccounts"];
+            balances: components["schemas"]["DistributionBalances"];
+        };
         /** @description Upstream Date header diagnostic. It does not change observation timestamps and is excluded from evidence_hash. */
         ClockSkew: {
             source: string;
@@ -715,6 +733,7 @@ export interface components {
             mechanics: string[];
             findings: components["schemas"]["Finding"][];
             evidence: components["schemas"]["Evidence"][];
+            distribution?: components["schemas"]["Distribution"];
             /** @description Per-source outcome summary: each data source consulted during the scan, with its outcome (answered, not_listed, failed, skipped) and retrieval time. JSON-only, outside the evidence preimage. Omitted when no checks ran. */
             sources?: components["schemas"]["SourceOutcome"][];
             /** @description Present only when an upstream Date header exceeds the local clock-skew threshold. */

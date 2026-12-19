@@ -239,9 +239,15 @@ type AssetStat struct {
 	ContractID  string `json:"contract_id"`
 	Flags       Flags  `json:"flags"`
 	Accounts    struct {
-		Authorized   int `json:"authorized"`
-		Unauthorized int `json:"unauthorized"`
+		Authorized                      int `json:"authorized"`
+		AuthorizedToMaintainLiabilities int `json:"authorized_to_maintain_liabilities"`
+		Unauthorized                    int `json:"unauthorized"`
 	} `json:"accounts"`
+	Balances struct {
+		Authorized                      string `json:"authorized"`
+		AuthorizedToMaintainLiabilities string `json:"authorized_to_maintain_liabilities"`
+		Unauthorized                    string `json:"unauthorized"`
+	} `json:"balances"`
 	Links struct {
 		Toml struct {
 			Href string `json:"href"`

@@ -88,6 +88,10 @@ The serve command additionally accepts:
   -observe FILE           path to asset list file (text lines or attested.json) for scheduled observation
   -observe-interval DURATION
                           interval between scheduled scans (default 6h)
+  -scan-rate RPS          per-client /api/v1/scan refill rate in requests/s (default 0: off; env ASSAY_SCAN_RATE)
+  -scan-burst N           per-client /api/v1/scan burst size when -scan-rate > 0 (default 10; env ASSAY_SCAN_BURST)
+  -exposure-rate RPS      per-client /api/v1/exposure refill rate in requests/s (default 1; env ASSAY_EXPOSURE_RATE)
+  -exposure-burst N       per-client /api/v1/exposure burst size (default 5; env ASSAY_EXPOSURE_BURST)
   -trusted-proxies CIDR[,CIDR...]
                           trusted reverse proxy CIDRs for rate limiting
   -attested FILE          attested-set file (attested.json format); /readyz
@@ -529,13 +533,14 @@ asset, for both the in-memory and the file-backed store; the default is 256 and
 policy is in [history.md](history.md).
 
 **Rate limiting.** `GET /api/v1/exposure` is always rate-limited (default: 5
-requests burst, 1 per second per client address) because one request fans out
-to a full scan per asset; a refused request returns `429 Too Many Requests`
-with a `Retry-After` header. `GET /api/v1/scan` is **not rate-limited** by
-`assay serve`, so local and development use works without configuration. A
-public deployment must limit it at the reverse proxy to protect the shared
-Horizon and StellarExpert upstreams; [serving.md](serving.md#reverse-proxy) has
-an example.
+requests burst, 1 per second per client address, tunable with `-exposure-rate`
+and `-exposure-burst` or `ASSAY_EXPOSURE_RATE` / `ASSAY_EXPOSURE_BURST`) because
+one request fans out to a full scan per asset; a refused request returns
+`429 Too Many Requests` with a `Retry-After` header. `GET /api/v1/scan` is
+**off by default** (`-scan-rate 0`), so local and development use works without
+configuration; pass `-scan-rate` and `-scan-burst` (or `ASSAY_SCAN_RATE` /
+`ASSAY_SCAN_BURST`) to bound per-client scan traffic directly in `assay serve`
+and/or limit it at the reverse proxy ([serving.md](serving.md#rate-limits)).
 
 Behind a reverse proxy or load balancer, configure `-trusted-proxies CIDR[,CIDR...]`
 so rate limiters key on the real client IP from `X-Forwarded-For` rather than

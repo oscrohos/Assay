@@ -12,6 +12,19 @@
     "reputation",
     "sep1-domain"
   ],
+  "distribution": {
+    "accounts": {
+      "authorized": 2322038,
+      "authorized_to_maintain_liabilities": 0,
+      "restricted": 0,
+      "unauthorized": 0
+    },
+    "balances": {
+      "authorized": "342262290.2209207",
+      "authorized_to_maintain_liabilities": "0.0000000",
+      "unauthorized": "0.0000000"
+    }
+  },
   "escalated": false,
   "evidence": [
     {
