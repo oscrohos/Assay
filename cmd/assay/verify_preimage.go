@@ -29,10 +29,6 @@ func (e *commandExitError) Error() string {
 	return ""
 }
 
-func runVerifyPreimage(args []string) error {
-	return runVerifyPreimageWith(args, os.Stdout)
-}
-
 func runVerifyPreimageWith(args []string, stdout io.Writer) error {
 	if stdout == nil {
 		stdout = os.Stdout
